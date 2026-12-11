@@ -1,5 +1,5 @@
 // Receiver behaviour for the ui-feedback skill, tested over its HTTP API and CLI.
-//   node --test tests/
+//   node --test
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
