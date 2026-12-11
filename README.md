@@ -8,6 +8,9 @@ line to every pi session:
 └─ context battery   └─ treehouse / branch / PR
 ```
 
+Claude Code gets a [status line of its own](#claude-code-status-line), a
+context bar that turns yellow at 100K tokens.
+
 The [`ui-feedback`](#ui-feedback--comment-on-a-running-app) skill lets you comment
 on a running web app from your browser while the agent fixes and replies. It
 installs into both pi and Claude Code.
@@ -49,6 +52,9 @@ it for one repository only. The skill is then `/funkode:ui-feedback`.
 
 The plugin sets no `version`, so Claude Code tracks the repo's commits:
 `/plugin marketplace update funkode-ai` (or auto-update) picks up new commits.
+
+The plugin does not set the status line: Claude Code reads that from your
+settings, so [install it by hand](#claude-code-status-line).
 
 ## Skills
 
@@ -99,7 +105,7 @@ Details:
 
 Run the receiver by hand with
 `node skills/ui-feedback/scripts/ufb.mjs --help` (Node 20+). Tests: `pnpm test`
-(or `node --test tests/ui-feedback.test.mjs`).
+(or `node --test`).
 
 ## Extensions
 
@@ -135,6 +141,41 @@ Merged and closed PRs are marked `✓` and `✗`.
 
 `/treehouse` clears the cache and forces a fresh lookup.
 
+## Claude Code status line
+
+```
+▕████░░░░░░▏ 84K Opus · high
+└─ context bar  └─ tokens used, model, effort
+```
+
+`claude-code/statusline-context.sh` draws the context of a Claude Code session
+as a ten-cell bar over the whole window, with the tokens used, the model and
+the effort level. It is green below 100,000 tokens and yellow from there on,
+whatever the size of the window. It needs `jq` on `PATH`.
+
+Install it for yourself, in every project:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/funkode-io/ai/main/claude-code/statusline-context.sh \
+  -o ~/.claude/statusline-context.sh
+chmod +x ~/.claude/statusline-context.sh
+```
+
+Then add this to `~/.claude/settings.json`, keeping what is already there:
+
+```json
+{
+  "statusLine": {
+    "type": "command",
+    "command": "~/.claude/statusline-context.sh"
+  }
+}
+```
+
+The bar appears in the next session. Run the same two commands again to
+update it. The colours are Catppuccin Mocha's green and yellow; change the two
+escape codes in the script for another theme.
+
 ## Scope
 
 This repo holds **tool-specific code** — things only pi, Claude Code or herdr
@@ -143,7 +184,7 @@ Other agent-agnostic skills live in a separate repo:
 
 | | |
 | --- | --- |
-| pi extensions, herdr plugins | this repo |
+| pi extensions, herdr plugins, the Claude Code status line | this repo |
 | Skills packaged for pi + Claude Code (`ui-feedback`) | this repo |
 | Skills (agent-agnostic) | [funkode-io/skills](https://github.com/funkode-io/skills) |
 
@@ -163,6 +204,7 @@ different tools. The layout keeps them from colliding.
 | `.claude-plugin/` | Claude Code | `marketplace.json` lists the repo root as plugin `funkode` (`plugin.json`) |
 | `prompts/`, `themes/` | pi | Convention directories (when they exist) |
 | `herdr/<plugin>/` | herdr | `herdr-plugin.toml` in that subdir |
+| `claude-code/` | you, by hand | `statusLine` in `~/.claude/settings.json` points at your copy |
 | `tests/`, `wip/` | nobody | Not a convention directory |
 
 One skill directory serves both agents, so there is no duplicated code. Skill
@@ -192,8 +234,8 @@ nothing** — silently. A `pi.extensions`-only manifest would mean that adding
 `skills/` later does nothing at all, with no error to explain why.
 
 With no manifest, all four convention directories are picked up automatically,
-and `herdr/`, `tests/` and `wip/` are ignored because they are not convention names. That
-is the right default for a repo meant to grow.
+and `herdr/`, `claude-code/`, `tests/` and `wip/` are ignored because they are not
+convention names. That is the right default for a repo meant to grow.
 
 If you ever do need a manifest (to exclude a specific file, say), declare
 **every** resource type the repo uses, not just the one you are filtering.
